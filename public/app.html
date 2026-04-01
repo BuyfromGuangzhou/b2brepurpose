@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>B2B Repurpose — App</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .tab-active {
+      background: #4f46e5;
+      color: #fff;
+    }
+    .output-content {
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .spinner {
+      border: 3px solid rgba(255,255,255,0.1);
+      border-top-color: #6366f1;
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .modal-bg { backdrop-filter: blur(4px); }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen">
+
+  <!-- Nav -->
+  <nav class="border-b border-slate-800 bg-slate-950/80 backdrop-blur sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-6 py-3 flex items-center justify-between">
+      <a href="/" class="font-bold text-lg text-white">
+        <span class="text-indigo-400">B2B</span>Repurpose
+      </a>
+      <div class="flex items-center gap-4">
+        <!-- Usage Badge -->
+        <div id="usageBadge" class="text-sm text-slate-400 hidden">
+          <span id="usageText"></span>
+        </div>
+        <!-- Auth buttons -->
+        <div id="authButtons" class="flex items-center gap-3">
+          <button onclick="openModal('login')" class="text-sm text-slate-300 hover:text-white transition">Login</button>
+          <button onclick="openModal('register')" class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold px-4 py-2 rounded-lg transition">
+            Sign Up
+          </button>
+        </div>
+        <div id="userInfo" class="hidden items-center gap-3">
+          <span id="userEmail" class="text-sm text-slate-400"></span>
+          <button onclick="logout()" class="text-sm text-slate-500 hover:text-slate-300 transition">Logout</button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main App -->
+  <main class="max-w-7xl mx-auto px-6 py-8">
+    <div class="grid lg:grid-cols-2 gap-8">
+
+      <!-- LEFT: Input Panel -->
+      <div class="flex flex-col gap-4">
+        <div class="flex items-center justify-between">
+          <h1 class="text-xl font-bold text-white">Your Content</h1>
+          <span id="wordCount" class="text-xs text-slate-500">0 words</span>
+        </div>
+
+        <!-- URL Input -->
+        <div class="flex gap-2">
+          <input
+            type="url"
+            id="urlInput"
+            placeholder="Or enter a URL to fetch content..."
+            class="flex-1 bg-slate-900 border border-slate-700 text-slate-100 placeholder-slate-500 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-indigo-500 transition"
+          />
+          <button
+            onclick="fetchUrl()"
+            id="fetchBtn"
+            class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm px-4 py-2.5 rounded-lg transition whitespace-nowrap"
+          >
+            Fetch
+          </button>
+        </div>
+
+        <!-- Text Area -->
+        <textarea
+          id="contentInput"
+          placeholder="Paste your whitepaper, case study, blog post, or any B2B long-form content here..."
+          class="flex-1 bg-slate-900 border border-slate-700 text-slate-100 placeholder-slate-500 rounded-xl p-4 text-sm focus:outline-none focus:border-indigo-500 transition resize-none"
+          rows="18"
+          oninput="updateWordCount()"
+        ></textarea>
+
+        <!-- Repurpose Button -->
+        <button
+          id="repurposeBtn"
+          onclick="repurpose()"
+          class="w-full bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold py-4 rounded-xl transition text-base flex items-center justify-center gap-3"
+        >
+          <span id="btnText">✨ Repurpose Content</span>
+          <div id="btnSpinner" class="spinner hidden"></div>
+        </button>
+
+        <!-- Limit Warning -->
+        <div id="limitBanner" class="hidden bg-amber-950 border border-amber-800 rounded-xl p-4 text-sm">
+          <p class="text-amber-200 font-semibold mb-1">Free limit reached</p>
+          <p class="text-amber-400 mb-3">You've used your 3 free repurposes. Upgrade to continue.</p>
+          <a
+            href="https://b2brepurpose.lemonsqueezy.com/checkout/buy/deda7fc5-17d2-4555-b5e1-ce0875bccc5d"
+            class="inline-block bg-amber-500 hover:bg-amber-400 text-black font-bold px-6 py-2 rounded-lg transition text-sm"
+          >
+            Upgrade — $15/month
+          </a>
+        </div>
+      </div>
+
+      <!-- RIGHT: Output Panel -->
+      <div class="flex flex-col gap-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xl font-bold text-white">Generated Content</h2>
+          <div id="copyAllBtn" class="hidden">
+            <button onclick="copyTab()" class="text-xs text-indigo-400 hover:text-indigo-300 transition">Copy current</button>
+          </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="flex gap-2 bg-slate-900 p-1 rounded-xl border border-slate-800">
+          <button onclick="switchTab('linkedin')" id="tab-linkedin"
+            class="flex-1 tab-active text-sm font-semibold py-2.5 px-4 rounded-lg transition">
+            LinkedIn
+          </button>
+          <button onclick="switchTab('twitter')" id="tab-twitter"
+            class="flex-1 text-sm font-semibold py-2.5 px-4 rounded-lg text-slate-400 hover:text-white transition">
+            Twitter
+          </button>
+          <button onclick="switchTab('newsletter')" id="tab-newsletter"
+            class="flex-1 text-sm font-semibold py-2.5 px-4 rounded-lg text-slate-400 hover:text-white transition">
+            Newsletter
+          </button>
+        </div>
+
+        <!-- Output Areas -->
+        <div class="relative flex-1">
+          <!-- Empty State -->
+          <div id="emptyState" class="absolute inset-0 flex flex-col items-center justify-center text-center p-8">
+            <div class="w-16 h-16 bg-slate-800 rounded-2xl flex items-center justify-center mb-4">
+              <svg class="w-8 h-8 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+              </svg>
+            </div>
+            <p class="text-slate-500 text-sm">Paste your content on the left and click<br/><strong class="text-slate-400">Repurpose Content</strong> to generate.</p>
+          </div>
+
+          <!-- Output Content (LinkedIn) -->
+          <div id="output-linkedin" class="hidden flex-col gap-3 h-full">
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 h-full min-h-[400px]">
+              <div class="output-content text-sm text-slate-200 leading-relaxed" id="text-linkedin"></div>
+            </div>
+            <button onclick="copyOutput('linkedin')" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm py-2.5 rounded-lg transition">
+              Copy LinkedIn Post
+            </button>
+          </div>
+
+          <!-- Output Content (Twitter) -->
+          <div id="output-twitter" class="hidden flex-col gap-3 h-full">
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 h-full min-h-[400px]">
+              <div class="output-content text-sm text-slate-200 leading-relaxed" id="text-twitter"></div>
+            </div>
+            <button onclick="copyOutput('twitter')" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm py-2.5 rounded-lg transition">
+              Copy Twitter Thread
+            </button>
+          </div>
+
+          <!-- Output Content (Newsletter) -->
+          <div id="output-newsletter" class="hidden flex-col gap-3 h-full">
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 h-full min-h-[400px]">
+              <div class="output-content text-sm text-slate-200 leading-relaxed" id="text-newsletter"></div>
+            </div>
+            <button onclick="copyOutput('newsletter')" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm py-2.5 rounded-lg transition">
+              Copy Newsletter Snippet
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Auth Modal -->
+  <div id="authModal" class="fixed inset-0 bg-slate-950/80 modal-bg z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl p-8 w-full max-w-md shadow-2xl">
+      <div class="flex items-center justify-between mb-6">
+        <h2 id="modalTitle" class="text-xl font-bold text-white">Login</h2>
+        <button onclick="closeModal()" class="text-slate-500 hover:text-white text-2xl leading-none transition">×</button>
+      </div>
+
+      <!-- Tab Toggle -->
+      <div class="flex bg-slate-800 rounded-lg p-1 mb-6">
+        <button onclick="openModal('login')" id="loginTab"
+          class="flex-1 text-sm font-semibold py-2 rounded-md tab-active transition">
+          Login
+        </button>
+        <button onclick="openModal('register')" id="registerTab"
+          class="flex-1 text-sm font-semibold py-2 rounded-md text-slate-400 hover:text-white transition">
+          Sign Up
+        </button>
+      </div>
+
+      <form id="authForm" onsubmit="submitAuth(event)">
+        <div class="flex flex-col gap-4">
+          <div>
+            <label class="text-sm text-slate-400 block mb-1.5">Email</label>
+            <input
+              type="email"
+              id="authEmail"
+              required
+              class="w-full bg-slate-800 border border-slate-700 text-slate-100 placeholder-slate-500 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-indigo-500 transition"
+              placeholder="you@company.com"
+            />
+          </div>
+          <div>
+            <label class="text-sm text-slate-400 block mb-1.5">Password</label>
+            <input
+              type="password"
+              id="authPassword"
+              required
+              class="w-full bg-slate-800 border border-slate-700 text-slate-100 placeholder-slate-500 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-indigo-500 transition"
+              placeholder="••••••••"
+            />
+          </div>
+          <div id="authError" class="hidden text-red-400 text-sm bg-red-950 border border-red-800 rounded-lg px-4 py-2.5"></div>
+          <button
+            type="submit"
+            id="authSubmitBtn"
+            class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3 rounded-xl transition mt-2"
+          >
+            Login
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-6 right-6 bg-green-700 text-white text-sm px-5 py-3 rounded-xl shadow-lg hidden z-50 transition">
+    Copied!
+  </div>
+
+<script>
+  // State
+  let currentTab = 'linkedin';
+  let currentMode = 'login';
+  let token = localStorage.getItem('token') || null;
+  let userEmail = localStorage.getItem('userEmail') || null;
+  let outputs = { linkedin: '', twitter: '', newsletter: '' };
+
+  // Init
+  updateAuthUI();
+  loadUsage();
+
+  function updateAuthUI() {
+    if (token && userEmail) {
+      document.getElementById('authButtons').classList.add('hidden');
+      document.getElementById('userInfo').classList.remove('hidden');
+      document.getElementById('userInfo').classList.add('flex');
+      document.getElementById('userEmail').textContent = userEmail;
+    } else {
+      document.getElementById('authButtons').classList.remove('hidden');
+      document.getElementById('userInfo').classList.add('hidden');
+      document.getElementById('userInfo').classList.remove('flex');
+    }
+  }
+
+  async function loadUsage() {
+    try {
+      const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
+      const res = await fetch('/api/usage', { headers });
+      const data = await res.json();
+
+      const badge = document.getElementById('usageBadge');
+      const text = document.getElementById('usageText');
+      badge.classList.remove('hidden');
+
+      if (data.isPaid) {
+        text.innerHTML = '<span class="text-green-400 font-semibold">Pro</span> · Unlimited';
+      } else {
+        const remaining = Math.max(0, data.limit - data.used);
+        text.textContent = `${remaining} free use${remaining !== 1 ? 's' : ''} left`;
+        if (remaining === 0) {
+          document.getElementById('limitBanner').classList.remove('hidden');
+        }
+      }
+    } catch (e) {
+      // ignore
+    }
+  }
+
+  function updateWordCount() {
+    const text = document.getElementById('contentInput').value;
+    const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+    document.getElementById('wordCount').textContent = `${words} word${words !== 1 ? 's' : ''}`;
+  }
+
+  async function fetchUrl() {
+    const url = document.getElementById('urlInput').value.trim();
+    if (!url) return;
+
+    const btn = document.getElementById('fetchBtn');
+    btn.textContent = 'Fetching...';
+    btn.disabled = true;
+
+    try {
+      const res = await fetch('/api/fetch-url', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url })
+      });
+      const data = await res.json();
+
+      if (data.error) {
+        alert(data.error);
+        return;
+      }
+
+      document.getElementById('contentInput').value = data.content;
+      updateWordCount();
+    } catch (e) {
+      alert('Failed to fetch URL. Please try pasting the content directly.');
+    } finally {
+      btn.textContent = 'Fetch';
+      btn.disabled = false;
+    }
+  }
+
+  async function repurpose() {
+    const content = document.getElementById('contentInput').value.trim();
+    if (!content || content.length < 50) {
+      alert('Please enter at least 50 characters of content.');
+      return;
+    }
+
+    const btn = document.getElementById('repurposeBtn');
+    const spinner = document.getElementById('btnSpinner');
+    const btnText = document.getElementById('btnText');
+
+    btn.disabled = true;
+    spinner.classList.remove('hidden');
+    btnText.textContent = 'Generating...';
+
+    try {
+      const headers = { 'Content-Type': 'application/json' };
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
+      const res = await fetch('/api/repurpose', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ content })
+      });
+
+      const data = await res.json();
+
+      if (res.status === 403 && data.upgrade) {
+        document.getElementById('limitBanner').classList.remove('hidden');
+        document.getElementById('usageText').textContent = '0 free uses left';
+        return;
+      }
+
+      if (data.error) {
+        alert(data.error);
+        return;
+      }
+
+      outputs.linkedin = data.linkedin;
+      outputs.twitter = data.twitter;
+      outputs.newsletter = data.newsletter;
+
+      document.getElementById('text-linkedin').textContent = data.linkedin;
+      document.getElementById('text-twitter').textContent = data.twitter;
+      document.getElementById('text-newsletter').textContent = data.newsletter;
+
+      document.getElementById('emptyState').classList.add('hidden');
+      document.getElementById('copyAllBtn').classList.remove('hidden');
+      switchTab(currentTab);
+
+      // Update usage display
+      loadUsage();
+
+    } catch (e) {
+      alert('Something went wrong. Please try again.');
+    } finally {
+      btn.disabled = false;
+      spinner.classList.add('hidden');
+      btnText.textContent = '✨ Repurpose Content';
+    }
+  }
+
+  function switchTab(tab) {
+    currentTab = tab;
+    ['linkedin', 'twitter', 'newsletter'].forEach(t => {
+      const tabBtn = document.getElementById(`tab-${t}`);
+      const output = document.getElementById(`output-${t}`);
+      if (t === tab) {
+        tabBtn.classList.add('tab-active');
+        tabBtn.classList.remove('text-slate-400');
+        if (outputs[t]) {
+          output.classList.remove('hidden');
+          output.classList.add('flex');
+          document.getElementById('emptyState').classList.add('hidden');
+        }
+      } else {
+        tabBtn.classList.remove('tab-active');
+        tabBtn.classList.add('text-slate-400');
+        output.classList.add('hidden');
+        output.classList.remove('flex');
+      }
+    });
+
+    // Show empty state if no output for current tab
+    if (!outputs[tab]) {
+      document.getElementById('emptyState').classList.remove('hidden');
+    }
+  }
+
+  function copyOutput(type) {
+    const text = outputs[type];
+    if (!text) return;
+    navigator.clipboard.writeText(text).then(() => showToast('Copied!'));
+  }
+
+  function copyTab() {
+    copyOutput(currentTab);
+  }
+
+  function showToast(msg) {
+    const toast = document.getElementById('toast');
+    toast.textContent = msg;
+    toast.classList.remove('hidden');
+    setTimeout(() => toast.classList.add('hidden'), 2000);
+  }
+
+  // Auth Modal
+  function openModal(mode) {
+    currentMode = mode;
+    document.getElementById('authModal').classList.remove('hidden');
+    document.getElementById('authModal').classList.add('flex');
+    document.getElementById('authError').classList.add('hidden');
+    document.getElementById('authEmail').value = '';
+    document.getElementById('authPassword').value = '';
+
+    if (mode === 'login') {
+      document.getElementById('modalTitle').textContent = 'Login';
+      document.getElementById('authSubmitBtn').textContent = 'Login';
+      document.getElementById('loginTab').classList.add('tab-active');
+      document.getElementById('loginTab').classList.remove('text-slate-400');
+      document.getElementById('registerTab').classList.remove('tab-active');
+      document.getElementById('registerTab').classList.add('text-slate-400');
+    } else {
+      document.getElementById('modalTitle').textContent = 'Create Account';
+      document.getElementById('authSubmitBtn').textContent = 'Create Account';
+      document.getElementById('registerTab').classList.add('tab-active');
+      document.getElementById('registerTab').classList.remove('text-slate-400');
+      document.getElementById('loginTab').classList.remove('tab-active');
+      document.getElementById('loginTab').classList.add('text-slate-400');
+    }
+  }
+
+  function closeModal() {
+    document.getElementById('authModal').classList.add('hidden');
+    document.getElementById('authModal').classList.remove('flex');
+  }
+
+  document.getElementById('authModal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+  });
+
+  async function submitAuth(e) {
+    e.preventDefault();
+    const email = document.getElementById('authEmail').value.trim();
+    const password = document.getElementById('authPassword').value;
+    const errEl = document.getElementById('authError');
+    const submitBtn = document.getElementById('authSubmitBtn');
+
+    errEl.classList.add('hidden');
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Please wait...';
+
+    try {
+      const endpoint = currentMode === 'login' ? '/api/auth/login' : '/api/auth/register';
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      const data = await res.json();
+
+      if (data.error) {
+        errEl.textContent = data.error;
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      token = data.token;
+      userEmail = data.email;
+      localStorage.setItem('token', token);
+      localStorage.setItem('userEmail', userEmail);
+      updateAuthUI();
+      closeModal();
+      loadUsage();
+      showToast(currentMode === 'login' ? 'Logged in!' : 'Account created!');
+    } catch (err) {
+      errEl.textContent = 'Network error. Please try again.';
+      errEl.classList.remove('hidden');
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = currentMode === 'login' ? 'Login' : 'Create Account';
+    }
+  }
+
+  function logout() {
+    token = null;
+    userEmail = null;
+    localStorage.removeItem('token');
+    localStorage.removeItem('userEmail');
+    updateAuthUI();
+    loadUsage();
+    showToast('Logged out');
+  }
+</script>
+</body>
+</html>

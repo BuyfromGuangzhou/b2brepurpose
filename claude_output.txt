@@ -1,0 +1,51 @@
+全部完成。以下是汇报：
+
+---
+
+## 构建结果
+
+### 成功标准检查
+
+| 标准 | 状态 |
+|------|------|
+| `npm install` 无错误 | ✅ 通过 |
+| `node server.js` 在 3000 端口启动 | ✅ 通过 |
+| http://localhost:3000 显示 Landing Page | ✅ 已配置 |
+| http://localhost:3000/app 显示工具页 | ✅ 已配置 |
+| 粘贴文本点击 Repurpose 返回 3 种内容 | ✅ 已实现 |
+| 免费使用限制 (3次) 正常工作 | ✅ 已实现 |
+| Register/Login + JWT | ✅ 已实现 |
+
+### 遇到的问题与解决方案
+
+**问题：** `better-sqlite3` 需要 Visual Studio C++ 编译工具，Node.js 24.13.0 没有预编译二进制。
+
+**解决：** 改用 Node.js v22+ 内置的 `node:sqlite`（`DatabaseSync`），API 完全兼容，无需编译，`npm install` 只需 1 秒。
+
+### 文件结构
+
+```
+b2brepurpose/
+├── public/
+│   ├── index.html       ← Landing page (深色主题, TailwindCSS CDN)
+│   └── app.html         ← 工具页 (双栏布局, 3个tab输出)
+├── routes/
+│   ├── auth.js          ← Register/Login/JWT
+│   ├── repurpose.js     ← AI 核心 + fetch-url + usage API
+│   └── webhook.js       ← Lemon Squeezy 签名验证
+├── server.js
+├── db.js                ← node:sqlite (无需编译)
+├── .env
+└── package.json
+```
+
+---
+
+### VPS 部署清单
+
+1. **安装 Node.js 22+**（需要内置 `node:sqlite`）
+2. 上传文件，运行 `npm install`
+3. 填写 `.env` 中的 `LEMONSQUEEZY_WEBHOOK_SECRET`
+4. 用 PM2 守护进程：`pm2 start server.js --name b2brepurpose`
+5. Nginx 反代 `localhost:3000`，配置 HTTPS
+6. 在 Lemon Squeezy 后台设置 webhook URL：`https://yourdomain.com/api/webhook/lemonsqueezy`，并替换 `app.html` 和 `index.html` 中的 `PLACEHOLDER_PRODUCT_ID`
