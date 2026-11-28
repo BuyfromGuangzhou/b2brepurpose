@@ -9,7 +9,7 @@ A web tool that turns B2B long-form content (whitepapers, case studies, blog pos
 - AI: aicodewith API (OpenAI-compatible format)
   - Model: `aicodewith-claude/claude-sonnet-4-6`
   - Base URL: `https://api.aicodewith.com/v1`
-  - API Key: `sk-acw-4adf978b-a854871b6c128c5f`
+  - API Key: `REPLACE_WITH_API_KEY`
 - Database: SQLite (better-sqlite3)
 
 ## Directory Structure
@@ -33,7 +33,7 @@ b2brepurpose/
 ```
 PORT=3000
 JWT_SECRET=b2brepurpose_secret_2026
-AICODEWITH_API_KEY=sk-acw-4adf978b-a854871b6c128c5f
+AICODEWITH_API_KEY=REPLACE_WITH_API_KEY
 AICODEWITH_BASE_URL=https://api.aicodewith.com/v1
 LEMONSQUEEZY_WEBHOOK_SECRET=
 ```
