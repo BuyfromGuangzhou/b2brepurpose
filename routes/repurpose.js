@@ -5,7 +5,7 @@ const cheerio = require('cheerio');
 const jwt = require('jsonwebtoken');
 const db = require('../db');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'b2brepurpose_secret_2026';
+const { JWT_SECRET } = require('../config/auth');
 const FREE_LIMIT = 3;
 
 function getUser(req) {

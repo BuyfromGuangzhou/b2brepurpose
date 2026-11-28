@@ -4,7 +4,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const db = require('../db');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'b2brepurpose_secret_2026';
+const { JWT_SECRET } = require('../config/auth');
 
 // POST /api/auth/register
 router.post('/register', (req, res) => {
