@@ -1,1 +1,4 @@
-node_modules/\n*.db\n.env
+node_modules/
+*.db
+.env
+/b2brepurpose.tar.gz
